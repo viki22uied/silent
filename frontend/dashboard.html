@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Model Monitoring Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeIn 0.6s ease-in;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #14b8a6, #06b6d4, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #aaa;
+            font-size: 1.1rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            animation: slideUp 0.6s ease-in;
+        }
+
+        .metric-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-5px);
+        }
+
+        .metric-card__icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .metric-card__label {
+            color: #999;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .metric-card__value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .upload-section {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            color: #aaa;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #14b8a6;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            border: 2px dashed #14b8a6;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-input-wrapper:hover {
+            background: rgba(20, 184, 166, 0.1);
+        }
+
+        .file-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-name {
+            color: #aaa;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #14b8a6, #06b6d4);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(20, 184, 166, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #14b8a6, #06b6d4);
+            transition: width 0.3s ease;
+        }
+
+        .results-section {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .results-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+            border: 1px solid #10b981;
+        }
+
+        .status-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+            border: 1px solid #f59e0b;
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid #ef4444;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid #10b981;
+            color: #10b981;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #ef4444;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #14b8a6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .models-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .model-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .model-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🚀 ML Model Monitoring Dashboard</h1>
+            <p>Upload, test & deploy with confidence</p>
+        </div>
+
+        <!-- Alert Messages -->
+        <div class="alert alert-success" id="success-alert"></div>
+        <div class="alert alert-error" id="error-alert"></div>
+
+        <!-- Dashboard Metrics -->
+        <div class="metrics-grid" id="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-card__icon">📊</div>
+                <div class="metric-card__label">Avg. Accuracy</div>
+                <div class="metric-card__value" id="avg-accuracy">--</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-card__icon">📈</div>
+                <div class="metric-card__label">Avg. F1 Score</div>
+                <div class="metric-card__value" id="avg-f1">--</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-card__icon">🚨</div>
+                <div class="metric-card__label">Models with Drift</div>
+                <div class="metric-card__value" id="drift-count">--</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-card__icon">💚</div>
+                <div class="metric-card__label">System Health</div>
+                <div class="metric-card__value" id="health-status">--</div>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <h2 style="margin-bottom: 20px;">📤 Upload Model</h2>
+            <form id="upload-form">
+                <div class="form-group">
+                    <label class="form-label">Model Name</label>
+                    <input type="text" class="form-control" id="model-name" value="my_classifier" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label class="form-label">Type</label>
+                        <select class="form-control" id="model-type">
+                            <option value="classification">Classification</option>
+                            <option value="regression">Regression</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Framework</label>
+                        <select class="form-control" id="framework">
+                            <option value="sklearn">scikit-learn</option>
+                            <option value="tensorflow">TensorFlow</option>
+                            <option value="pytorch">PyTorch</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Model File (.pkl, .joblib)</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" class="file-input" id="model-file" accept=".pkl,.joblib,.pickle" required>
+                        <span class="file-name" id="file-name">Choose file...</span>
+                    </div>
+                </div>
+                <div class="progress-bar hidden" id="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+                <button type="submit" class="btn btn-full" id="upload-btn">🚀 Upload & Test</button>
+            </form>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section hidden" id="results-section">
+            <h2 style="margin-bottom: 20px;">🧪 Test Results</h2>
+            <div id="results-content">
+                <div class="spinner"></div>
+                <p style="text-align: center;">Running comprehensive tests...</p>
+            </div>
+        </div>
+
+        <!-- Models List -->
+        <div class="results-section">
+            <h2 style="margin-bottom: 20px;">📦 Recent Models</h2>
+            <div class="models-list" id="models-list">
+                <p style="color: #aaa;">No models uploaded yet</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001';
+
+        // Show alert
+        function showAlert(message, type = 'success') {
+            const alertEl = document.getElementById(`${type}-alert`);
+            alertEl.textContent = message;
+            alertEl.style.display = 'block';
+            setTimeout(() => {
+                alertEl.style.display = 'none';
+            }, 5000);
+        }
+
+        // Update dashboard metrics
+        async function updateDashboardMetrics() {
+            try {
+                const response = await fetch(`${API_BASE}/api/metrics/dashboard`);
+                const data = await response.json();
+                
+                if (data.summary) {
+                    document.getElementById('avg-accuracy').textContent = 
+                        (data.summary.average_accuracy * 100).toFixed(1) + '%';
+                    document.getElementById('avg-f1').textContent = 
+                        (data.summary.average_f1_score * 100).toFixed(1) + '%';
+                    document.getElementById('drift-count').textContent = 
+                        `${data.summary.models_with_drift}/${data.summary.total_tests}`;
+                    
+                    const healthEl = document.getElementById('health-status');
+                    healthEl.textContent = data.summary.health_status.toUpperCase();
+                    healthEl.className = 'metric-card__value status-badge ' + 
+                        (data.summary.health_status === 'healthy' ? 'status-success' : 'status-warning');
+                }
+            } catch (error) {
+                console.error('Error fetching metrics:', error);
+            }
+        }
+
+        // Load models list
+        async function loadModelsList() {
+            try {
+                const response = await fetch(`${API_BASE}/api/models/list`);
+                const data = await response.json();
+                
+                const listEl = document.getElementById('models-list');
+                if (data.models && data.models.length > 0) {
+                    listEl.innerHTML = data.models.slice(0, 5).map(model => `
+                        <div class="model-item" onclick="loadModelResults('${model.model_id}')">
+                            <div style="font-weight: 600; margin-bottom: 5px;">${model.model_name}</div>
+                            <div style="font-size: 0.85rem; color: #aaa;">
+                                ${(model.file_size_bytes / 1024).toFixed(1)} KB • ${model.model_type}
+                                ${model.has_results ? ' ✓' : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    listEl.innerHTML = '<p style="color: #aaa;">No models uploaded yet</p>';
+                }
+            } catch (error) {
+                console.error('Error loading models:', error);
+            }
+        }
+
+        // Load model results
+        async function loadModelResults(modelId) {
+            document.getElementById('results-section').classList.remove('hidden');
+            document.getElementById('results-content').innerHTML = '<div class="spinner"></div><p style="text-align: center;">Loading results...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/models/${modelId}/results`);
+                const data = await response.json();
+                
+                // Check for errors
+                if (data.status === 'error' || data.error) {
+                    displayError(data.error || data.message || 'Unknown error occurred');
+                    return;
+                }
+                
+                if (data.metrics) {
+                    displayResults(data);
+                } else if (data.status === 'no_results') {
+                    document.getElementById('results-content').innerHTML = 
+                        '<p style="text-align: center; color: #aaa;">Results not ready yet. Testing may still be in progress...</p>';
+                } else {
+                    document.getElementById('results-content').innerHTML = 
+                        '<p style="text-align: center; color: #aaa;">Results not ready yet. Please wait...</p>';
+                }
+            } catch (error) {
+                displayError(`Failed to fetch results: ${error.message}`);
+            }
+        }
+
+        // Display results
+        function displayResults(data) {
+            const content = `
+                <div class="results-grid">
+                    <div class="results-card">
+                        <h3 style="margin-bottom: 15px;">📊 Performance Metrics</h3>
+                        ${Object.entries(data.metrics).map(([key, value]) => `
+                            <div class="metric-row">
+                                <span>${key}</span>
+                                <span style="font-weight: 600; color: #14b8a6;">${(value * 100).toFixed(2)}%</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${data.drift_analysis ? `
+                    <div class="results-card">
+                        <h3 style="margin-bottom: 15px;">📈 Drift Analysis</h3>
+                        <div style="margin-bottom: 10px;">
+                            <span class="status-badge ${data.drift_analysis.drift_detected ? 'status-warning' : 'status-success'}">
+                                ${data.drift_analysis.drift_detected ? '⚠️ Drift Detected' : '✓ No Drift'}
+                            </span>
+                        </div>
+                        ${data.drift_analysis.affected_features && data.drift_analysis.affected_features.length > 0 ? `
+                            <p style="margin-top: 10px; font-size: 0.9rem;">Affected: ${data.drift_analysis.affected_features.join(', ')}</p>
+                        ` : ''}
+                    </div>
+                    ` : ''}
+                    ${data.recommendations ? `
+                    <div class="results-card">
+                        <h3 style="margin-bottom: 15px;">💡 Recommendations</h3>
+                        ${data.recommendations.map(rec => `<p style="margin: 8px 0;">${rec}</p>`).join('')}
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            document.getElementById('results-content').innerHTML = content;
+        }
+
+        // File input handler
+        document.getElementById('model-file').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('file-name').textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+            }
+        });
+
+        // Upload form handler
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('model-file');
+            const file = fileInput.files[0];
+            if (!file) {
+                showAlert('Please select a model file', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('model_name', document.getElementById('model-name').value);
+            formData.append('model_type', document.getElementById('model-type').value);
+            formData.append('framework', document.getElementById('framework').value);
+
+            const uploadBtn = document.getElementById('upload-btn');
+            const progressBar = document.getElementById('progress-bar');
+            const progressFill = document.getElementById('progress-fill');
+            
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Uploading...';
+            progressBar.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/models/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Upload failed: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                showAlert(`Model uploaded successfully! Testing initiated...`, 'success');
+                
+                // Show results section and start polling
+                document.getElementById('results-section').classList.remove('hidden');
+                document.getElementById('results-content').innerHTML = 
+                    '<div class="spinner"></div><p style="text-align: center;">Running comprehensive tests...</p>';
+                
+                // Poll for results
+                pollForResults(data.model_id);
+                
+                // Reset form
+                fileInput.value = '';
+                document.getElementById('file-name').textContent = 'Choose file...';
+                loadModelsList();
+                updateDashboardMetrics();
+                
+            } catch (error) {
+                showAlert(`Error: ${error.message}`, 'error');
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = '🚀 Upload & Test';
+                progressBar.classList.add('hidden');
+            }
+        });
+
+        // Poll for results
+        async function pollForResults(modelId, maxAttempts = 30) {
+            let attemptCount = 0;
+            const statusEl = document.getElementById('results-content');
+            
+            for (let i = 0; i < maxAttempts; i++) {
+                attemptCount = i + 1;
+                try {
+                    const response = await fetch(`${API_BASE}/api/models/${modelId}/results`);
+                    const data = await response.json();
+                    
+                    // Check for error status
+                    if (data.status === 'error' || data.error) {
+                        displayError(data.error || data.message || 'Unknown error occurred');
+                        showAlert('Test failed. Check results section for details.', 'error');
+                        updateDashboardMetrics();
+                        loadModelsList();
+                        return;
+                    }
+                    
+                    // Check if results are ready
+                    if (data.metrics) {
+                        displayResults(data);
+                        showAlert('Test completed successfully!', 'success');
+                        updateDashboardMetrics();
+                        loadModelsList();
+                        return;
+                    }
+                    
+                    // Update status message with progress
+                    const elapsed = attemptCount * 2;
+                    statusEl.innerHTML = `
+                        <div class="spinner"></div>
+                        <p style="text-align: center; margin-top: 10px;">
+                            Running comprehensive tests...<br>
+                            <small style="color: #aaa;">${elapsed}s elapsed (checking every 2s)</small>
+                        </p>
+                        <div style="width: 80%; margin: 15px auto; background: rgba(255,255,255,0.1); border-radius: 4px; height: 4px;">
+                            <div style="width: ${Math.min((attemptCount / maxAttempts) * 100, 95)}%; background: linear-gradient(90deg, #14b8a6, #06b6d4); height: 100%; border-radius: 4px; transition: width 0.3s;"></div>
+                        </div>
+                    `;
+                } catch (error) {
+                    console.error('Error polling results:', error);
+                    if (attemptCount >= 5) {
+                        statusEl.innerHTML = `
+                            <p style="text-align: center; color: #ef4444;">
+                                Error fetching results: ${error.message}
+                            </p>
+                        `;
+                    }
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 2000));
+            }
+            
+            // Final timeout message
+            statusEl.innerHTML = `
+                <p style="text-align: center; color: #f59e0b;">
+                    ⚠️ Results taking longer than expected (${maxAttempts * 2}s). 
+                    The test may still be running. Please check again in a moment or refresh the page.
+                </p>
+                <button class="btn" onclick="pollForResults('${modelId}', 10)" style="margin: 10px auto; display: block;">
+                    🔄 Check Again
+                </button>
+            `;
+        }
+        
+        // Display error
+        function displayError(errorMessage) {
+            const content = `
+                <div class="results-card" style="border: 2px solid #ef4444;">
+                    <h3 style="margin-bottom: 15px; color: #ef4444;">❌ Test Failed</h3>
+                    <div style="background: rgba(239, 68, 68, 0.1); padding: 15px; border-radius: 8px;">
+                        <p style="color: #ef4444; font-weight: 600; margin-bottom: 10px;">Error Details:</p>
+                        <p style="color: #fff; font-family: monospace; font-size: 0.9rem;">${errorMessage}</p>
+                    </div>
+                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
+                        <p style="color: #aaa; font-size: 0.9rem;">
+                            <strong>Common Issues:</strong><br>
+                            • NumPy version mismatch - Model was saved with different NumPy version<br>
+                            • Missing dependencies - Model requires packages not installed<br>
+                            • Invalid model format - File may be corrupted<br>
+                            • Model type mismatch - Model may not be scikit-learn compatible
+                        </p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('results-content').innerHTML = content;
+        }
+
+        // Initialize on load
+        window.addEventListener('load', async () => {
+            // Test connection
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                if (response.ok) {
+                    showAlert('Connected to FastAPI backend successfully!', 'success');
+                }
+            } catch (error) {
+                showAlert('Backend not available. Make sure FastAPI server is running on port 8001', 'error');
+            }
+            
+            // Load initial data
+            updateDashboardMetrics();
+            loadModelsList();
+            
+            // Refresh metrics every 10 seconds
+            setInterval(updateDashboardMetrics, 10000);
+            setInterval(loadModelsList, 15000);
+        });
+    </script>
+</body>
+</html>
+

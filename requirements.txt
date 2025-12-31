@@ -1,0 +1,18 @@
+numpy==1.24.0
+pandas==2.0.0
+scipy==1.10.0
+scikit-learn==1.3.0
+flask==2.3.0
+flask-cors==4.0.0
+python-dotenv==1.0.0
+requests==2.31.0
+joblib==1.3.0
+# FastAPI ML Monitoring Dashboard
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.4.2
+pydantic-settings==2.0.3
+shap==0.43.0
+datadog-api-client==1.25.0
+python-multipart==0.0.6
+aiofiles==23.2.1

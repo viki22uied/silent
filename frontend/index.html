@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silent Killer - ML Model Degradation Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeIn 0.6s ease-in;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #aaa;
+            font-size: 1.1rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            animation: slideUp 0.6s ease-in;
+        }
+
+        .metric-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-5px);
+        }
+
+        .metric-label {
+            color: #999;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-healthy {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+            border: 1px solid #4caf50;
+        }
+
+        .status-warning {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+            border: 1px solid #ffc107;
+        }
+
+        .status-critical {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+            border: 1px solid #f44336;
+        }
+
+        .control-section {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+            animation: slideUp 0.7s ease-in;
+        }
+
+        .control-title {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(45deg, #ff6b6b, #ff8a80);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .secondary-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .secondary-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .results-section {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+            animation: slideUp 0.8s ease-in;
+        }
+
+        .results-title {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        .results-content {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .results-content pre {
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: #4ecdc4;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #4ecdc4;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .error-message {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid #f44336;
+            color: #ff8a80;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success-message {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid #4caf50;
+            color: #81c784;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .detail-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .detail-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #4ecdc4;
+        }
+
+        .detail-label {
+            color: #999;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            color: #666;
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔍 Silent Killer</h1>
+            <p>Real-Time ML Model Degradation Detection</p>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-label">Overall Status</div>
+                <div class="metric-value" data-metric="status">--</div>
+                <span class="status-badge status-healthy" id="status-badge">Initializing</span>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">Estimated Accuracy</div>
+                <div class="metric-value" data-metric="accuracy">--</div>
+                <div class="metric-label">vs 92% baseline</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">Data Drift</div>
+                <div class="metric-value" data-metric="drift">--</div>
+                <div class="metric-label">PSI Score</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">Concept Drift</div>
+                <div class="metric-value" data-metric="concept">--</div>
+                <div class="metric-label">Anomaly %</div>
+            </div>
+        </div>
+
+        <!-- Control Section -->
+        <div class="control-section">
+            <div class="control-title">🎮 Analysis Controls</div>
+            <div class="button-group">
+                <button onclick="initializeModel()">🚀 Initialize Model (Train)</button>
+                <button onclick="testHealthyModel()">✅ Test Healthy Model</button>
+                <button onclick="testDegradedModel()">⚠️ Test Degraded Model</button>
+                <button class="secondary-btn" onclick="clearResults()">🗑️ Clear Results</button>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="error-message" id="error-message"></div>
+        <div class="success-message" id="success-message"></div>
+
+        <!-- Results Section -->
+        <div class="results-section">
+            <div class="results-title">📋 Analysis Results</div>
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing model health...</p>
+            </div>
+            <div class="results-content" id="results" style="display: none;">
+                <pre id="results-json">No analysis run yet. Click "Analyze Model Health" to start.</pre>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Silent Killer © 2025 - Datadog Hackathon • Detect ML degradation before it costs millions</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5003/api';
+
+        // Show message helper
+        function showMessage(message, type = 'success') {
+            const errorEl = document.getElementById('error-message');
+            const successEl = document.getElementById('success-message');
+            
+            if (type === 'error') {
+                errorEl.textContent = message;
+                errorEl.style.display = 'block';
+                successEl.style.display = 'none';
+            } else {
+                successEl.textContent = message;
+                successEl.style.display = 'block';
+                errorEl.style.display = 'none';
+            }
+            
+            setTimeout(() => {
+                if (type === 'error') errorEl.style.display = 'none';
+                else successEl.style.display = 'none';
+            }, 5000);
+        }
+
+        // Initialize model (train baseline RandomForest)
+        async function initializeModel() {
+            const button = document.querySelector('button:nth-of-type(1)');
+            button.disabled = true;
+            button.textContent = '⏳ Training...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/initialize`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                const data = await response.json();
+                showMessage(`✅ Model trained! Baseline accuracy: ${(data.baseline_accuracy * 100).toFixed(2)}%`, 'success');
+                displayResults(data);
+                
+            } catch (error) {
+                showMessage(`Error: ${error.message}`, 'error');
+                console.error('Error:', error);
+            } finally {
+                button.disabled = false;
+                button.textContent = '🚀 Initialize Model (Train)';
+            }
+        }
+
+        // Test healthy model
+        async function testHealthyModel() {
+            const button = document.querySelector('button:nth-of-type(2)');
+            button.disabled = true;
+            button.textContent = '⏳ Testing...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/test-healthy`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                const data = await response.json();
+                showMessage(`✅ Healthy test complete! Status: ${data.overall_status}`, 'success');
+                displayResults(data);
+                
+            } catch (error) {
+                showMessage(`Error: ${error.message}`, 'error');
+                console.error('Error:', error);
+            } finally {
+                button.disabled = false;
+                button.textContent = '✅ Test Healthy Model';
+            }
+        }
+
+        // Test degraded model
+        async function testDegradedModel() {
+            const button = document.querySelector('button:nth-of-type(3)');
+            button.disabled = true;
+            button.textContent = '⏳ Testing...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/test-degraded`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                const data = await response.json();
+                const statusType = data.overall_status.includes('CRITICAL') ? 'CRITICAL' : 'WARNING';
+                showMessage(`⚠️ Degraded test complete! Status: ${statusType}`, 'success');
+                displayResults(data);
+                
+            } catch (error) {
+                showMessage(`Error: ${error.message}`, 'error');
+                console.error('Error:', error);
+            } finally {
+                button.disabled = false;
+                button.textContent = '⚠️ Test Degraded Model';
+            }
+        }
+
+        // Display results in UI
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            const statusEl = document.querySelector('[data-metric="status"]');
+            const badgeEl = document.getElementById('status-badge');
+            
+            if (data.overall_status) {
+                let status = '🟢 HEALTHY';
+                let badgeClass = 'status-healthy';
+                
+                if (data.overall_status.includes('CRITICAL')) {
+                    status = '🔴 CRITICAL';
+                    badgeClass = 'status-critical';
+                } else if (data.overall_status.includes('WARNING')) {
+                    status = '🟡 WARNING';
+                    badgeClass = 'status-warning';
+                }
+                
+                statusEl.textContent = status;
+                badgeEl.className = 'status-badge ' + badgeClass;
+            }
+            
+            if (data.metrics) {
+                // Update accuracy
+                if (data.metrics.performance) {
+                    const accuracyEl = document.querySelector('[data-metric="accuracy"]');
+                    const acc = Math.round(data.metrics.performance.estimated_accuracy * 100);
+                    accuracyEl.textContent = acc + '%';
+                }
+                
+                // Update drift
+                if (data.metrics.data_drift && data.metrics.data_drift.psi) {
+                    const driftEl = document.querySelector('[data-metric="drift"]');
+                    driftEl.textContent = data.metrics.data_drift.psi.score.toFixed(3);
+                    driftEl.style.color = data.metrics.data_drift.psi.drift_detected ? '#ff8a80' : '#81c784';
+                }
+                
+                // Update concept drift
+                if (data.metrics.concept_drift) {
+                    const conceptEl = document.querySelector('[data-metric="concept"]');
+                    conceptEl.textContent = data.metrics.concept_drift.anomaly_percentage.toFixed(1) + '%';
+                    conceptEl.style.color = data.metrics.concept_drift.concept_drift_detected ? '#ff8a80' : '#81c784';
+                }
+            }
+            
+            document.getElementById('results-json').textContent = JSON.stringify(data, null, 2);
+            resultsDiv.style.display = 'block';
+        }
+
+        // Clear results
+        function clearResults() {
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('results-json').textContent = 'No analysis run yet. Click buttons above to start.';
+            document.querySelector('[data-metric="status"]').textContent = '--';
+            document.querySelector('[data-metric="accuracy"]').textContent = '--';
+            document.querySelector('[data-metric="drift"]').textContent = '--';
+            document.querySelector('[data-metric="concept"]').textContent = '--';
+            document.getElementById('status-badge').className = 'status-badge status-healthy';
+            document.getElementById('status-badge').textContent = 'Ready';
+        }
+
+        // Test connection on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                if (response.ok) {
+                    showMessage('✅ Connected to backend successfully!', 'success');
+                }
+            } catch (error) {
+                showMessage('⚠️ Backend not available. Make sure to run: python backend/app.py', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
