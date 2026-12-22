@@ -22,6 +22,7 @@ yarn-error.log
 Thumbs.db
 
 # Project specific
+sample_data/
 uploaded_models/
 test_results/
 user_data/

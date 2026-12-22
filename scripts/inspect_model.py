@@ -1,9 +1,11 @@
+import sys
+
 import joblib
 import pandas as pd
 import numpy as np
 
 try:
-    model = joblib.load("d:/ml-model-dashboard/silent-killer/test_model.pkl")
+    model = joblib.load(sys.argv[1])
     print(f"Type: {type(model)}")
     if hasattr(model, 'feature_names_in_'):
         print(f"Features: {model.feature_names_in_}")
