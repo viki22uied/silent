@@ -1,33 +1,35 @@
+"""Detect a change in what the model outputs.
+
+An Isolation Forest learns the usual output probabilities. About 5% of normal
+rows look unusual by design, so we alert only when the share is well above that.
+"""
+
 import numpy as np
 from sklearn.ensemble import IsolationForest
 
+
 class ConceptDriftDetector:
-    """Detects concept drift (output distribution shift)"""
-    
-    def __init__(self):
-        self.if_model = IsolationForest(contamination=0.05, random_state=42)
+    def __init__(self, expected=0.05, alert_at=0.10):
+        self.alert_at = alert_at
+        self.model = IsolationForest(contamination=expected, random_state=42)
         self.fitted = False
-    
-    def fit_baseline(self, baseline_predictions):
-        """Learn baseline prediction distribution"""
-        self.if_model.fit(baseline_predictions.reshape(-1, 1))
+
+    @staticmethod
+    def _table(outputs):
+        outputs = np.asarray(outputs, float)
+        return outputs.reshape(-1, 1) if outputs.ndim == 1 else outputs
+
+    def fit_baseline(self, outputs):
+        self.model.fit(self._table(outputs))
         self.fitted = True
-    
-    def detect(self, current_predictions):
-        """Detect if predictions have drifted"""
+        return self
+
+    def detect(self, outputs):
         if not self.fitted:
-            # Auto-fit on first call
-            self.fit_baseline(current_predictions)
-            return {'concept_drift_detected': False, 'anomaly_percentage': 0}
-        
-        anomaly_scores = self.if_model.decision_function(
-            current_predictions.reshape(-1, 1)
-        )
-        anomaly_pct = (anomaly_scores > 0).sum() / len(anomaly_scores) * 100
-        
+            raise RuntimeError("Call fit_baseline() first")
+        share = float(np.mean(self.model.predict(self._table(outputs)) == -1))
         return {
-            'concept_drift_detected': bool(anomaly_pct > 5),
-            'anomaly_percentage': float(anomaly_pct),
-            'mean_anomaly_score': float(anomaly_scores.mean()),
-            'severity': 'HIGH' if anomaly_pct > 10 else 'MEDIUM' if anomaly_pct > 5 else 'LOW'
+            "concept_drift_detected": bool(share > self.alert_at),
+            "anomaly_percentage": share * 100,
+            "severity": "HIGH" if share > 2 * self.alert_at else "MEDIUM" if share > self.alert_at else "LOW",
         }

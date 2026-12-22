@@ -1,77 +1,89 @@
-from flask import Flask, jsonify, request
-from flask_cors import CORS
-import sys
+"""Demo API and page: train a model, then check clean and noisy data."""
+
+import logging
 import os
+import sys
+import threading
+from pathlib import Path
+
+from dotenv import load_dotenv
+from flask import Flask, jsonify, request, send_from_directory
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from silent_killer import SilentKiller
-from datetime import datetime
+from silent_killer import SilentKiller, now  # noqa: E402
+
+load_dotenv()
+logging.basicConfig(level=logging.INFO)
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
 app = Flask(__name__)
-CORS(app)
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+killer = SilentKiller()
+lock = threading.Lock()
 
-try:
-    killer = SilentKiller()
-    print("[INIT] SilentKiller loaded successfully")
-except Exception as e:
-    print(f"[ERROR] Failed to initialize SilentKiller: {e}")
-    import traceback
-    traceback.print_exc()
-    killer = None
 
-model_initialized = False
+@app.errorhandler(ValueError)
+@app.errorhandler(TypeError)
+def bad_input(error):
+    return jsonify({"error": str(error)}), 400
 
-@app.route('/api/health', methods=['GET'])
+
+@app.errorhandler(RuntimeError)
+def not_ready(error):
+    return jsonify({"error": str(error)}), 409
+
+
+@app.get("/")
+def home():
+    return send_from_directory(FRONTEND, "index.html")
+
+
+@app.get("/api/health")
 def health():
-    if killer is None:
-        return jsonify({'status': 'error', 'message': 'Backend initialization failed', 'timestamp': datetime.utcnow().isoformat()}), 500
-    return jsonify({'status': 'healthy', 'timestamp': datetime.utcnow().isoformat(), 'model_initialized': model_initialized})
+    return jsonify({"status": "healthy", "timestamp": now(), "model_initialized": killer.ready})
 
-@app.route('/api/initialize', methods=['POST'])
+
+@app.post("/api/initialize")
 def initialize():
-    global model_initialized
-    try:
-        print("\n" + "="*60)
-        print("INITIALIZING SILENT KILLER")
-        print("="*60)
-        baseline_accuracy = killer.initialize_model()
-        model_initialized = True
-        return jsonify({'success': True, 'message': 'Model trained successfully', 'baseline_accuracy': baseline_accuracy, 'timestamp': datetime.utcnow().isoformat()})
-    except Exception as e:
-        return jsonify({'error': str(e), 'success': False}), 400
+    with lock:
+        accuracy, metrics = killer.initialize_model()
+    return jsonify({"success": True, "baseline_accuracy": accuracy,
+                    "baseline_metrics": metrics, "timestamp": now()})
 
-@app.route('/api/test-healthy', methods=['POST'])
+
+@app.post("/api/test-healthy")
 def test_healthy():
-    try:
-        if not model_initialized:
-            return jsonify({'error': 'Model not initialized. Call /api/initialize first'}), 400
-        print("\n" + "="*60)
-        print("TESTING ON CLEAN DATA")
-        print("="*60)
-        results = killer.analyze_healthy_model()
-        return jsonify(results)
-    except Exception as e:
-        return jsonify({'error': str(e)}), 400
+    with lock:
+        return jsonify(killer.analyze_healthy_model())
 
-@app.route('/api/test-degraded', methods=['POST'])
+
+@app.post("/api/test-degraded")
 def test_degraded():
-    try:
-        if not model_initialized:
-            return jsonify({'error': 'Model not initialized. Call /api/initialize first'}), 400
-        print("\n" + "="*60)
-        print("TESTING ON DEGRADED DATA")
-        print("="*60)
-        results = killer.analyze_degraded_model()
-        return jsonify(results)
-    except Exception as e:
-        return jsonify({'error': str(e)}), 400
+    with lock:
+        return jsonify(killer.analyze_degraded_model())
 
-@app.route('/api/status', methods=['GET'])
+
+@app.post("/api/analyze")
+def analyze():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        raise ValueError("send a JSON object")
+    with lock:
+        return jsonify(killer.analyze(body))
+
+
+@app.get("/api/status")
 def status():
     return jsonify(killer.get_status())
 
-@app.route('/api/alerts', methods=['GET'])
-def alerts():
-    return jsonify({'total_alerts': len(killer.alerts), 'alerts': killer.alerts, 'critical_alerts': sum(1 for a in killer.alerts if a.get('alert_severity') == 'critical'), 'warning_alerts': sum(1 for a in killer.alerts if a.get('alert_severity') == 'warning')})
 
-if __name__ == '__main__':
-    app.run(debug=False, host='0.0.0.0', port=5003)
+@app.get("/api/alerts")
+def alerts():
+    items = list(killer.alerts)
+    levels = [a["alert_severity"] for a in items]
+    return jsonify({"total_alerts": len(items), "alerts": items,
+                    "critical_alerts": levels.count("critical"), "warning_alerts": levels.count("warning")})
+
+
+if __name__ == "__main__":
+    app.run(host=os.getenv("HOST", "127.0.0.1"), port=5003)
