@@ -327,7 +327,7 @@
             <div class="metric-card">
                 <div class="metric-label">Estimated Accuracy</div>
                 <div class="metric-value" data-metric="accuracy">--</div>
-                <div class="metric-label">vs 92% baseline</div>
+                <div class="metric-label">Estimated without labels</div>
             </div>
 
             <div class="metric-card">
@@ -372,12 +372,12 @@
 
         <!-- Footer -->
         <div class="footer">
-            <p>Silent Killer © 2025 - Datadog Hackathon • Detect ML degradation before it costs millions</p>
+            <p>Silent Killer © 2025 - Datadog Hackathon • Spot when a model gets worse</p>
         </div>
     </div>
 
     <script>
-        const API_BASE = 'http://localhost:5003/api';
+        const API_BASE = '/api';
 
         // Show message helper
         function showMessage(message, type = 'success') {
@@ -402,7 +402,7 @@
 
         // Initialize model (train baseline RandomForest)
         async function initializeModel() {
-            const button = document.querySelector('button:nth-of-type(1)');
+            const button = document.querySelector('button[onclick="initializeModel()"]');
             button.disabled = true;
             button.textContent = '⏳ Training...';
             
@@ -412,11 +412,12 @@
                     headers: { 'Content-Type': 'application/json' }
                 });
                 
-                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                if (!response.ok) throw new Error((await response.json()).error || `HTTP ${response.status}`);
                 
                 const data = await response.json();
                 showMessage(`✅ Model trained! Baseline accuracy: ${(data.baseline_accuracy * 100).toFixed(2)}%`, 'success');
                 displayResults(data);
+                document.getElementById('status-badge').textContent = 'Ready';
                 
             } catch (error) {
                 showMessage(`Error: ${error.message}`, 'error');
@@ -429,7 +430,7 @@
 
         // Test healthy model
         async function testHealthyModel() {
-            const button = document.querySelector('button:nth-of-type(2)');
+            const button = document.querySelector('button[onclick="testHealthyModel()"]');
             button.disabled = true;
             button.textContent = '⏳ Testing...';
             
@@ -439,7 +440,7 @@
                     headers: { 'Content-Type': 'application/json' }
                 });
                 
-                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                if (!response.ok) throw new Error((await response.json()).error || `HTTP ${response.status}`);
                 
                 const data = await response.json();
                 showMessage(`✅ Healthy test complete! Status: ${data.overall_status}`, 'success');
@@ -456,7 +457,7 @@
 
         // Test degraded model
         async function testDegradedModel() {
-            const button = document.querySelector('button:nth-of-type(3)');
+            const button = document.querySelector('button[onclick="testDegradedModel()"]');
             button.disabled = true;
             button.textContent = '⏳ Testing...';
             
@@ -466,10 +467,10 @@
                     headers: { 'Content-Type': 'application/json' }
                 });
                 
-                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                if (!response.ok) throw new Error((await response.json()).error || `HTTP ${response.status}`);
                 
                 const data = await response.json();
-                const statusType = data.overall_status.includes('CRITICAL') ? 'CRITICAL' : 'WARNING';
+                const statusType = data.overall_status;
                 showMessage(`⚠️ Degraded test complete! Status: ${statusType}`, 'success');
                 displayResults(data);
                 
@@ -501,6 +502,7 @@
                 }
                 
                 statusEl.textContent = status;
+                badgeEl.textContent = status;
                 badgeEl.className = 'status-badge ' + badgeClass;
             }
             

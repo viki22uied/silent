@@ -330,7 +330,7 @@
         <!-- Header -->
         <div class="header">
             <h1>🚀 ML Model Monitoring Dashboard</h1>
-            <p>Upload, test & deploy with confidence</p>
+            <p>See if new data is hurting your model</p>
         </div>
 
         <!-- Alert Messages -->
@@ -339,393 +339,124 @@
 
         <!-- Dashboard Metrics -->
         <div class="metrics-grid" id="metrics-grid">
-            <div class="metric-card">
-                <div class="metric-card__icon">📊</div>
-                <div class="metric-card__label">Avg. Accuracy</div>
-                <div class="metric-card__value" id="avg-accuracy">--</div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-card__icon">📈</div>
-                <div class="metric-card__label">Avg. F1 Score</div>
-                <div class="metric-card__value" id="avg-f1">--</div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-card__icon">🚨</div>
-                <div class="metric-card__label">Models with Drift</div>
-                <div class="metric-card__value" id="drift-count">--</div>
-            </div>
-            <div class="metric-card">
-                <div class="metric-card__icon">💚</div>
-                <div class="metric-card__label">System Health</div>
-                <div class="metric-card__value" id="health-status">--</div>
-            </div>
+            <div class="metric-card"><div class="metric-card__label">Avg. accuracy</div><div class="metric-card__value" id="avg-accuracy">--</div></div>
+            <div class="metric-card"><div class="metric-card__label">Avg. F1 score</div><div class="metric-card__value" id="avg-f1">--</div></div>
+            <div class="metric-card"><div class="metric-card__label">Checks with drift</div><div class="metric-card__value" id="drift-count">--</div></div>
+            <div class="metric-card"><div class="metric-card__label">Checks with lower score</div><div class="metric-card__value" id="degraded-count">--</div></div>
         </div>
 
         <!-- Upload Section -->
         <div class="upload-section">
-            <h2 style="margin-bottom: 20px;">📤 Upload Model</h2>
+            <h2 style="margin-bottom: 8px;">Check a model</h2>
+            <p style="color: #aaa; margin-bottom: 20px;">Model files can run code when opened. Only use models you trust.</p>
             <form id="upload-form">
-                <div class="form-group">
-                    <label class="form-label">Model Name</label>
-                    <input type="text" class="form-control" id="model-name" value="my_classifier" required>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                    <div class="form-group"><label class="form-label" for="model-name">Model name</label>
+                        <input type="text" class="form-control" id="model-name" name="model_name" value="my_model" maxlength="80" required></div>
+                    <div class="form-group"><label class="form-label" for="model-type">Type</label>
+                        <select class="form-control" id="model-type" name="model_type"><option value="classification">Classification</option><option value="regression">Regression</option></select></div>
+                    <div class="form-group"><label class="form-label" for="target">Target column</label>
+                        <input type="text" class="form-control" id="target" name="target_column" placeholder="Churn" required></div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                    <div class="form-group">
-                        <label class="form-label">Type</label>
-                        <select class="form-control" id="model-type">
-                            <option value="classification">Classification</option>
-                            <option value="regression">Regression</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Framework</label>
-                        <select class="form-control" id="framework">
-                            <option value="sklearn">scikit-learn</option>
-                            <option value="tensorflow">TensorFlow</option>
-                            <option value="pytorch">PyTorch</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Model File (.pkl, .joblib)</label>
-                    <div class="file-input-wrapper">
-                        <input type="file" class="file-input" id="model-file" accept=".pkl,.joblib,.pickle" required>
-                        <span class="file-name" id="file-name">Choose file...</span>
-                    </div>
-                </div>
-                <div class="progress-bar hidden" id="progress-bar">
-                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
-                </div>
-                <button type="submit" class="btn btn-full" id="upload-btn">🚀 Upload & Test</button>
+                <div class="form-group"><label class="form-label" for="model-file">scikit-learn model (.joblib, .pkl)</label>
+                    <input type="file" class="form-control" id="model-file" name="model_file" accept=".pkl,.joblib,.pickle" required></div>
+                <div class="form-group"><label class="form-label" for="reference-file">Old data, with the target column (.csv, .xlsx)</label>
+                    <input type="file" class="form-control" id="reference-file" name="reference_file" accept=".csv,.xlsx" required></div>
+                <div class="form-group"><label class="form-label" for="current-file">New data, target column optional (.csv, .xlsx)</label>
+                    <input type="file" class="form-control" id="current-file" name="current_file" accept=".csv,.xlsx" required></div>
+                <button type="submit" class="btn btn-full" id="upload-btn">Check model</button>
             </form>
         </div>
 
         <!-- Results Section -->
         <div class="results-section hidden" id="results-section">
-            <h2 style="margin-bottom: 20px;">🧪 Test Results</h2>
-            <div id="results-content">
-                <div class="spinner"></div>
-                <p style="text-align: center;">Running comprehensive tests...</p>
-            </div>
+            <h2 style="margin-bottom: 20px;">Results</h2>
+            <div id="results-content"></div>
         </div>
 
         <!-- Models List -->
         <div class="results-section">
-            <h2 style="margin-bottom: 20px;">📦 Recent Models</h2>
-            <div class="models-list" id="models-list">
-                <p style="color: #aaa;">No models uploaded yet</p>
-            </div>
+            <h2 style="margin-bottom: 20px;">Recent checks</h2>
+            <div class="models-list" id="models-list"></div>
         </div>
     </div>
 
     <script>
-        const API_BASE = 'http://localhost:8001';
+        const $ = id => document.getElementById(id);
+        const escapeHtml = value => String(value).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+        const percent = value => value == null ? '--' : (value * 100).toFixed(1) + '%';
 
-        // Show alert
         function showAlert(message, type = 'success') {
-            const alertEl = document.getElementById(`${type}-alert`);
-            alertEl.textContent = message;
-            alertEl.style.display = 'block';
-            setTimeout(() => {
-                alertEl.style.display = 'none';
-            }, 5000);
+            const el = $(`${type}-alert`);
+            el.textContent = message;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 6000);
         }
 
-        // Update dashboard metrics
-        async function updateDashboardMetrics() {
-            try {
-                const response = await fetch(`${API_BASE}/api/metrics/dashboard`);
-                const data = await response.json();
-                
-                if (data.summary) {
-                    document.getElementById('avg-accuracy').textContent = 
-                        (data.summary.average_accuracy * 100).toFixed(1) + '%';
-                    document.getElementById('avg-f1').textContent = 
-                        (data.summary.average_f1_score * 100).toFixed(1) + '%';
-                    document.getElementById('drift-count').textContent = 
-                        `${data.summary.models_with_drift}/${data.summary.total_tests}`;
-                    
-                    const healthEl = document.getElementById('health-status');
-                    healthEl.textContent = data.summary.health_status.toUpperCase();
-                    healthEl.className = 'metric-card__value status-badge ' + 
-                        (data.summary.health_status === 'healthy' ? 'status-success' : 'status-warning');
-                }
-            } catch (error) {
-                console.error('Error fetching metrics:', error);
+        async function getJson(url, options) {
+            const response = await fetch(url, options);
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(typeof data.detail === 'string' ? data.detail : 'Please check the form');
             }
+            return data;
         }
 
-        // Load models list
-        async function loadModelsList() {
-            try {
-                const response = await fetch(`${API_BASE}/api/models/list`);
-                const data = await response.json();
-                
-                const listEl = document.getElementById('models-list');
-                if (data.models && data.models.length > 0) {
-                    listEl.innerHTML = data.models.slice(0, 5).map(model => `
-                        <div class="model-item" onclick="loadModelResults('${model.model_id}')">
-                            <div style="font-weight: 600; margin-bottom: 5px;">${model.model_name}</div>
-                            <div style="font-size: 0.85rem; color: #aaa;">
-                                ${(model.file_size_bytes / 1024).toFixed(1)} KB • ${model.model_type}
-                                ${model.has_results ? ' ✓' : ''}
-                            </div>
-                        </div>
-                    `).join('');
-                } else {
-                    listEl.innerHTML = '<p style="color: #aaa;">No models uploaded yet</p>';
-                }
-            } catch (error) {
-                console.error('Error loading models:', error);
-            }
+        async function refresh() {
+            const [summary, list] = await Promise.all([
+                getJson('/api/metrics/dashboard'), getJson('/api/models/list')]);
+            $('avg-accuracy').textContent = percent(summary.average_accuracy);
+            $('avg-f1').textContent = percent(summary.average_f1_score);
+            $('drift-count').textContent = `${summary.models_with_drift}/${summary.total_tests}`;
+            $('degraded-count').textContent = `${summary.models_degraded}/${summary.total_tests}`;
+            $('models-list').innerHTML = list.models.slice(0, 5).map((m, i) => `
+                <button type="button" class="model-item" data-index="${i}" style="color: inherit; font: inherit; text-align: left; width: 100%;">
+                    <span style="font-weight: 600; display: block; margin-bottom: 5px;">${escapeHtml(m.model_name)}</span>
+                    <span style="font-size: 0.85rem; color: #aaa;">${new Date(m.timestamp).toLocaleString()} &bull; ${m.model_type}${m.degraded ? ' &bull; score fell' : ''}${m.drift_analysis.drift_detected ? ' &bull; drift' : ''}</span>
+                </button>`).join('') || '<p style="color: #aaa;">Nothing checked yet</p>';
+            document.querySelectorAll('.model-item').forEach(el =>
+                el.addEventListener('click', () => showResults(list.models[el.dataset.index])));
         }
 
-        // Load model results
-        async function loadModelResults(modelId) {
-            document.getElementById('results-section').classList.remove('hidden');
-            document.getElementById('results-content').innerHTML = '<div class="spinner"></div><p style="text-align: center;">Loading results...</p>';
-            
-            try {
-                const response = await fetch(`${API_BASE}/api/models/${modelId}/results`);
-                const data = await response.json();
-                
-                // Check for errors
-                if (data.status === 'error' || data.error) {
-                    displayError(data.error || data.message || 'Unknown error occurred');
-                    return;
-                }
-                
-                if (data.metrics) {
-                    displayResults(data);
-                } else if (data.status === 'no_results') {
-                    document.getElementById('results-content').innerHTML = 
-                        '<p style="text-align: center; color: #aaa;">Results not ready yet. Testing may still be in progress...</p>';
-                } else {
-                    document.getElementById('results-content').innerHTML = 
-                        '<p style="text-align: center; color: #aaa;">Results not ready yet. Please wait...</p>';
-                }
-            } catch (error) {
-                displayError(`Failed to fetch results: ${error.message}`);
-            }
-        }
-
-        // Display results
-        function displayResults(data) {
-            const content = `
+        function showResults(data) {
+            const drift = data.drift_analysis;
+            const after = data.metrics || {};
+            const rows = Object.entries(data.reference_metrics).map(([name, value]) => `
+                <div class="metric-row"><span>${name}</span>
+                <span style="font-weight: 600;">${value.toFixed(3)} &rarr; ${after[name] == null ? 'no labels' : after[name].toFixed(3)}</span></div>`).join('');
+            const features = Object.entries(data.feature_importance).slice(0, 5).map(([name, value]) => `
+                <div class="metric-row"><span>${escapeHtml(name)}</span><span>${value.toFixed(3)}</span></div>`).join('');
+            $('results-content').innerHTML = `
+                <p style="margin-bottom: 15px;">${escapeHtml(data.model_name)}: ${data.rows.old} old rows, ${data.rows.new} new rows</p>
                 <div class="results-grid">
-                    <div class="results-card">
-                        <h3 style="margin-bottom: 15px;">📊 Performance Metrics</h3>
-                        ${Object.entries(data.metrics).map(([key, value]) => `
-                            <div class="metric-row">
-                                <span>${key}</span>
-                                <span style="font-weight: 600; color: #14b8a6;">${(value * 100).toFixed(2)}%</span>
-                            </div>
-                        `).join('')}
-                    </div>
-                    ${data.drift_analysis ? `
-                    <div class="results-card">
-                        <h3 style="margin-bottom: 15px;">📈 Drift Analysis</h3>
-                        <div style="margin-bottom: 10px;">
-                            <span class="status-badge ${data.drift_analysis.drift_detected ? 'status-warning' : 'status-success'}">
-                                ${data.drift_analysis.drift_detected ? '⚠️ Drift Detected' : '✓ No Drift'}
-                            </span>
-                        </div>
-                        ${data.drift_analysis.affected_features && data.drift_analysis.affected_features.length > 0 ? `
-                            <p style="margin-top: 10px; font-size: 0.9rem;">Affected: ${data.drift_analysis.affected_features.join(', ')}</p>
-                        ` : ''}
-                    </div>
-                    ` : ''}
-                    ${data.recommendations ? `
-                    <div class="results-card">
-                        <h3 style="margin-bottom: 15px;">💡 Recommendations</h3>
-                        ${data.recommendations.map(rec => `<p style="margin: 8px 0;">${rec}</p>`).join('')}
-                    </div>
-                    ` : ''}
-                </div>
-            `;
-            document.getElementById('results-content').innerHTML = content;
+                    <div class="results-card"><h3 style="margin-bottom: 15px;">Score, old to new</h3>${rows}</div>
+                    <div class="results-card"><h3 style="margin-bottom: 15px;">Drift</h3>
+                        <span class="status-badge ${drift.drift_detected ? 'status-warning' : 'status-success'}">${drift.drift_detected ? 'Drift: ' + drift.severity : 'No drift'}</span>
+                        <p style="margin-top: 10px;">${drift.affected_features.map(escapeHtml).join(', ')}</p></div>
+                    <div class="results-card"><h3 style="margin-bottom: 15px;">Most useful features</h3>${features}</div>
+                    <div class="results-card"><h3 style="margin-bottom: 15px;">What to do</h3>${data.recommendations.map(r => `<p style="margin: 8px 0;">${escapeHtml(r)}</p>`).join('')}</div>
+                </div>`;
+            $('results-section').classList.remove('hidden');
         }
 
-        // File input handler
-        document.getElementById('model-file').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                document.getElementById('file-name').textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
-            }
-        });
-
-        // Upload form handler
-        document.getElementById('upload-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const fileInput = document.getElementById('model-file');
-            const file = fileInput.files[0];
-            if (!file) {
-                showAlert('Please select a model file', 'error');
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('model_name', document.getElementById('model-name').value);
-            formData.append('model_type', document.getElementById('model-type').value);
-            formData.append('framework', document.getElementById('framework').value);
-
-            const uploadBtn = document.getElementById('upload-btn');
-            const progressBar = document.getElementById('progress-bar');
-            const progressFill = document.getElementById('progress-fill');
-            
-            uploadBtn.disabled = true;
-            uploadBtn.textContent = 'Uploading...';
-            progressBar.classList.remove('hidden');
-
+        $('upload-form').addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = $('upload-btn');
+            button.disabled = true;
+            button.textContent = 'Checking...';
             try {
-                const response = await fetch(`${API_BASE}/api/models/upload`, {
-                    method: 'POST',
-                    body: formData
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Upload failed: ${response.statusText}`);
-                }
-
-                const data = await response.json();
-                showAlert(`Model uploaded successfully! Testing initiated...`, 'success');
-                
-                // Show results section and start polling
-                document.getElementById('results-section').classList.remove('hidden');
-                document.getElementById('results-content').innerHTML = 
-                    '<div class="spinner"></div><p style="text-align: center;">Running comprehensive tests...</p>';
-                
-                // Poll for results
-                pollForResults(data.model_id);
-                
-                // Reset form
-                fileInput.value = '';
-                document.getElementById('file-name').textContent = 'Choose file...';
-                loadModelsList();
-                updateDashboardMetrics();
-                
+                showResults(await getJson('/api/models/check', { method: 'POST', body: new FormData(event.target) }));
+                showAlert('Check finished');
+                await refresh();
             } catch (error) {
-                showAlert(`Error: ${error.message}`, 'error');
+                showAlert(error.message, 'error');
             } finally {
-                uploadBtn.disabled = false;
-                uploadBtn.textContent = '🚀 Upload & Test';
-                progressBar.classList.add('hidden');
+                button.disabled = false;
+                button.textContent = 'Check model';
             }
         });
 
-        // Poll for results
-        async function pollForResults(modelId, maxAttempts = 30) {
-            let attemptCount = 0;
-            const statusEl = document.getElementById('results-content');
-            
-            for (let i = 0; i < maxAttempts; i++) {
-                attemptCount = i + 1;
-                try {
-                    const response = await fetch(`${API_BASE}/api/models/${modelId}/results`);
-                    const data = await response.json();
-                    
-                    // Check for error status
-                    if (data.status === 'error' || data.error) {
-                        displayError(data.error || data.message || 'Unknown error occurred');
-                        showAlert('Test failed. Check results section for details.', 'error');
-                        updateDashboardMetrics();
-                        loadModelsList();
-                        return;
-                    }
-                    
-                    // Check if results are ready
-                    if (data.metrics) {
-                        displayResults(data);
-                        showAlert('Test completed successfully!', 'success');
-                        updateDashboardMetrics();
-                        loadModelsList();
-                        return;
-                    }
-                    
-                    // Update status message with progress
-                    const elapsed = attemptCount * 2;
-                    statusEl.innerHTML = `
-                        <div class="spinner"></div>
-                        <p style="text-align: center; margin-top: 10px;">
-                            Running comprehensive tests...<br>
-                            <small style="color: #aaa;">${elapsed}s elapsed (checking every 2s)</small>
-                        </p>
-                        <div style="width: 80%; margin: 15px auto; background: rgba(255,255,255,0.1); border-radius: 4px; height: 4px;">
-                            <div style="width: ${Math.min((attemptCount / maxAttempts) * 100, 95)}%; background: linear-gradient(90deg, #14b8a6, #06b6d4); height: 100%; border-radius: 4px; transition: width 0.3s;"></div>
-                        </div>
-                    `;
-                } catch (error) {
-                    console.error('Error polling results:', error);
-                    if (attemptCount >= 5) {
-                        statusEl.innerHTML = `
-                            <p style="text-align: center; color: #ef4444;">
-                                Error fetching results: ${error.message}
-                            </p>
-                        `;
-                    }
-                }
-                
-                await new Promise(resolve => setTimeout(resolve, 2000));
-            }
-            
-            // Final timeout message
-            statusEl.innerHTML = `
-                <p style="text-align: center; color: #f59e0b;">
-                    ⚠️ Results taking longer than expected (${maxAttempts * 2}s). 
-                    The test may still be running. Please check again in a moment or refresh the page.
-                </p>
-                <button class="btn" onclick="pollForResults('${modelId}', 10)" style="margin: 10px auto; display: block;">
-                    🔄 Check Again
-                </button>
-            `;
-        }
-        
-        // Display error
-        function displayError(errorMessage) {
-            const content = `
-                <div class="results-card" style="border: 2px solid #ef4444;">
-                    <h3 style="margin-bottom: 15px; color: #ef4444;">❌ Test Failed</h3>
-                    <div style="background: rgba(239, 68, 68, 0.1); padding: 15px; border-radius: 8px;">
-                        <p style="color: #ef4444; font-weight: 600; margin-bottom: 10px;">Error Details:</p>
-                        <p style="color: #fff; font-family: monospace; font-size: 0.9rem;">${errorMessage}</p>
-                    </div>
-                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
-                        <p style="color: #aaa; font-size: 0.9rem;">
-                            <strong>Common Issues:</strong><br>
-                            • NumPy version mismatch - Model was saved with different NumPy version<br>
-                            • Missing dependencies - Model requires packages not installed<br>
-                            • Invalid model format - File may be corrupted<br>
-                            • Model type mismatch - Model may not be scikit-learn compatible
-                        </p>
-                    </div>
-                </div>
-            `;
-            document.getElementById('results-content').innerHTML = content;
-        }
-
-        // Initialize on load
-        window.addEventListener('load', async () => {
-            // Test connection
-            try {
-                const response = await fetch(`${API_BASE}/health`);
-                if (response.ok) {
-                    showAlert('Connected to FastAPI backend successfully!', 'success');
-                }
-            } catch (error) {
-                showAlert('Backend not available. Make sure FastAPI server is running on port 8001', 'error');
-            }
-            
-            // Load initial data
-            updateDashboardMetrics();
-            loadModelsList();
-            
-            // Refresh metrics every 10 seconds
-            setInterval(updateDashboardMetrics, 10000);
-            setInterval(loadModelsList, 15000);
-        });
+        refresh().catch(() => showAlert('The server is not answering', 'error'));
     </script>
 </body>
 </html>
-
